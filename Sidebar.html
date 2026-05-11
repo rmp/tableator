@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <?!= include('Stylesheet'); ?>
+  </head>
+  <body>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <!-- Presets -->
+    <section class="card">
+      <div class="row">
+        <label for="presetSelect" class="label">Preset</label>
+        <select id="presetSelect" class="control control--grow">
+          <option value="">— Built-in defaults —</option>
+        </select>
+      </div>
+      <div class="row row--buttons">
+        <button id="loadPresetBtn" class="btn btn--ghost" type="button">Load</button>
+        <button id="savePresetBtn" class="btn btn--ghost" type="button">Save as…</button>
+        <button id="deletePresetBtn" class="btn btn--ghost btn--danger" type="button">Delete</button>
+      </div>
+    </section>
+
+    <!-- Borders / line styles -->
+    <details class="card" open>
+      <summary class="card__title">Borders</summary>
+      <div class="row">
+        <label for="borderColor" class="label">Line colour</label>
+        <input id="borderColor" type="color" class="control control--color">
+      </div>
+      <div class="row">
+        <label for="borderWidth" class="label">Line width (pt)</label>
+        <input id="borderWidth" type="number" class="control control--num"
+               min="0" max="10" step="0.25" value="1">
+      </div>
+    </details>
+
+    <!-- Heading -->
+    <details class="card" open>
+      <summary class="card__title">Heading row</summary>
+      <div class="row">
+        <label class="label">
+          <input id="hasHeading" type="checkbox" checked>
+          Treat first row as heading
+        </label>
+      </div>
+      <div class="row">
+        <label for="headingFontFamily" class="label">Font</label>
+        <select id="headingFontFamily" class="control control--grow font-select"></select>
+      </div>
+      <div class="row">
+        <label for="headingFontSize" class="label">Size</label>
+        <input id="headingFontSize" type="number" class="control control--num"
+               min="6" max="96" step="1" value="11">
+      </div>
+      <div class="row">
+        <label for="headingFontColor" class="label">Text colour</label>
+        <input id="headingFontColor" type="color" class="control control--color">
+      </div>
+      <div class="row">
+        <label for="headingBackground" class="label">Fill</label>
+        <input id="headingBackground" type="color" class="control control--color">
+      </div>
+      <div class="row">
+        <label class="label">
+          <input id="headingBold" type="checkbox" checked>
+          Bold
+        </label>
+      </div>
+    </details>
+
+    <!-- Content -->
+    <details class="card" open>
+      <summary class="card__title">Content cells</summary>
+      <div class="row">
+        <label for="contentFontFamily" class="label">Font</label>
+        <select id="contentFontFamily" class="control control--grow font-select"></select>
+      </div>
+      <div class="row">
+        <label for="contentFontSize" class="label">Size</label>
+        <input id="contentFontSize" type="number" class="control control--num"
+               min="6" max="96" step="1" value="10">
+      </div>
+      <div class="row">
+        <label for="contentFontColor" class="label">Text colour</label>
+        <input id="contentFontColor" type="color" class="control control--color">
+      </div>
+      <div class="row">
+        <label for="contentBackground" class="label">Fill</label>
+        <input id="contentBackground" type="color" class="control control--color">
+      </div>
+    </details>
+
+    <!-- Zebra -->
+    <details class="card" open>
+      <summary class="card__title">Alternating rows</summary>
+      <div class="row">
+        <label class="label">
+          <input id="zebraEnabled" type="checkbox">
+          Enable zebra striping
+        </label>
+      </div>
+      <div class="row">
+        <label for="zebraEvenColor" class="label">Even rows</label>
+        <input id="zebraEvenColor" type="color" class="control control--color">
+      </div>
+      <div class="row">
+        <label for="zebraOddColor" class="label">Odd rows</label>
+        <input id="zebraOddColor" type="color" class="control control--color">
+      </div>
+      <p class="hint">Heading row is unaffected by zebra striping.</p>
+    </details>
+
+    <!-- Apply -->
+    <section class="card card--actions">
+      <p class="hint" id="tableInfo">Loading document…</p>
+      <button id="applyCurrentBtn" class="btn btn--primary" type="button">
+        Apply to current table
+      </button>
+      <button id="applyAllBtn" class="btn" type="button">
+        Apply to all tables
+      </button>
+    </section>
+
+    <?!= include('JavaScript'); ?>
+  </body>
+</html>

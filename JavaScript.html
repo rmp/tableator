@@ -1,0 +1,219 @@
+<script>
+(function () {
+  'use strict';
+
+  // Common Google Docs fonts.
+  const FONTS = [
+    'Arial', 'Arial Narrow', 'Calibri', 'Cambria', 'Comic Sans MS',
+    'Consolas', 'Courier New', 'Garamond', 'Georgia', 'Helvetica',
+    'Lato', 'Merriweather', 'Montserrat', 'Open Sans', 'Oswald',
+    'Playfair Display', 'PT Sans', 'PT Serif', 'Roboto', 'Roboto Mono',
+    'Source Sans Pro', 'Tahoma', 'Times New Roman', 'Trebuchet MS',
+    'Verdana'
+  ];
+
+  // Map of form field id -> config key. Inputs and config use the same names.
+  const FIELDS = [
+    'borderWidth', 'borderColor',
+    'hasHeading',
+    'headingFontFamily', 'headingFontSize', 'headingFontColor',
+    'headingBackground', 'headingBold',
+    'contentFontFamily', 'contentFontSize', 'contentFontColor',
+    'contentBackground',
+    'zebraEnabled', 'zebraEvenColor', 'zebraOddColor'
+  ];
+
+  let presets = {};
+  let defaultStyle = {};
+
+  // -- Helpers ---------------------------------------------------------------
+
+  function $(id) { return document.getElementById(id); }
+
+  function populateFonts() {
+    ['headingFontFamily', 'contentFontFamily'].forEach(function (id) {
+      const sel = $(id);
+      FONTS.forEach(function (f) {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = f;
+        sel.appendChild(opt);
+      });
+    });
+  }
+
+  function readConfig() {
+    const c = {};
+    FIELDS.forEach(function (key) {
+      const el = $(key);
+      if (!el) return;
+      if (el.type === 'checkbox') {
+        c[key] = el.checked;
+      } else if (el.type === 'number') {
+        c[key] = Number(el.value);
+      } else {
+        c[key] = el.value;
+      }
+    });
+    return c;
+  }
+
+  function writeConfig(cfg) {
+    FIELDS.forEach(function (key) {
+      const el = $(key);
+      if (!el || !(key in cfg)) return;
+      if (el.type === 'checkbox') {
+        el.checked = !!cfg[key];
+      } else {
+        el.value = cfg[key];
+      }
+    });
+  }
+
+  function setStatus(msg, kind) {
+    const el = $('status');
+    el.textContent = msg || '';
+    el.className = 'status' + (msg ? ' is-visible is-' + (kind || 'info') : '');
+    if (msg && kind === 'success') {
+      setTimeout(function () {
+        if (el.textContent === msg) {
+          el.className = 'status';
+        }
+      }, 3000);
+    }
+  }
+
+  function setBusy(busy) {
+    document.querySelectorAll('button').forEach(function (b) {
+      b.disabled = busy;
+    });
+  }
+
+  function refreshPresetSelect() {
+    const sel = $('presetSelect');
+    const current = sel.value;
+    sel.innerHTML = '<option value="">— Built-in defaults —</option>';
+    Object.keys(presets).sort().forEach(function (name) {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      sel.appendChild(opt);
+    });
+    if (current && presets[current]) sel.value = current;
+  }
+
+  // -- google.script.run wiring ---------------------------------------------
+
+  function init() {
+    populateFonts();
+    setStatus('Loading document…', 'info');
+    google.script.run
+      .withSuccessHandler(function (state) {
+        defaultStyle = state.defaultStyle || {};
+        presets = state.presets || {};
+        writeConfig(defaultStyle);
+        refreshPresetSelect();
+
+        const info = $('tableInfo');
+        if (state.tableCount === 0) {
+          info.textContent = 'No tables in this document yet.';
+        } else {
+          info.textContent =
+            state.tableCount + (state.tableCount === 1 ? ' table' : ' tables') +
+            ' in document · cursor ' +
+            (state.cursorInTable ? 'is in a table' : 'is not in a table');
+        }
+        setStatus('', null);
+      })
+      .withFailureHandler(function (err) {
+        setStatus('Failed to load: ' + err.message, 'error');
+      })
+      .getDocumentState();
+  }
+
+  function applyScope(scope) {
+    setBusy(true);
+    setStatus('Applying…', 'info');
+    google.script.run
+      .withSuccessHandler(function (res) {
+        setBusy(false);
+        const n = res.applied;
+        setStatus(
+          'Applied to ' + n + (n === 1 ? ' table.' : ' tables.'),
+          'success'
+        );
+      })
+      .withFailureHandler(function (err) {
+        setBusy(false);
+        setStatus(err.message, 'error');
+      })
+      .applyStyle({ config: readConfig(), scope: scope });
+  }
+
+  function onSavePreset() {
+    const name = prompt('Save current settings as preset:');
+    if (!name) return;
+    setBusy(true);
+    google.script.run
+      .withSuccessHandler(function (all) {
+        presets = all || {};
+        refreshPresetSelect();
+        $('presetSelect').value = name;
+        setBusy(false);
+        setStatus('Saved preset "' + name + '".', 'success');
+      })
+      .withFailureHandler(function (err) {
+        setBusy(false);
+        setStatus(err.message, 'error');
+      })
+      .savePreset(name, readConfig());
+  }
+
+  function onLoadPreset() {
+    const name = $('presetSelect').value;
+    if (!name) {
+      writeConfig(defaultStyle);
+      setStatus('Loaded built-in defaults.', 'info');
+      return;
+    }
+    const cfg = presets[name];
+    if (!cfg) {
+      setStatus('Preset not found.', 'error');
+      return;
+    }
+    writeConfig(Object.assign({}, defaultStyle, cfg));
+    setStatus('Loaded preset "' + name + '".', 'info');
+  }
+
+  function onDeletePreset() {
+    const name = $('presetSelect').value;
+    if (!name) {
+      setStatus('Select a preset to delete.', 'error');
+      return;
+    }
+    if (!confirm('Delete preset "' + name + '"?')) return;
+    setBusy(true);
+    google.script.run
+      .withSuccessHandler(function (all) {
+        presets = all || {};
+        refreshPresetSelect();
+        setBusy(false);
+        setStatus('Deleted preset "' + name + '".', 'success');
+      })
+      .withFailureHandler(function (err) {
+        setBusy(false);
+        setStatus(err.message, 'error');
+      })
+      .deletePreset(name);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    init();
+    $('applyCurrentBtn').addEventListener('click', function () { applyScope('current'); });
+    $('applyAllBtn').addEventListener('click', function () { applyScope('all'); });
+    $('savePresetBtn').addEventListener('click', onSavePreset);
+    $('loadPresetBtn').addEventListener('click', onLoadPreset);
+    $('deletePresetBtn').addEventListener('click', onDeletePreset);
+  });
+})();
+</script>
