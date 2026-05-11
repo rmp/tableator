@@ -26,12 +26,14 @@ const DEFAULT_STYLE = Object.freeze({
   headingFontColor: '#ffffff',
   headingBackground: '#4a5568',
   headingBold: true,
+  headingAlignment: 'CENTER',
   // Content cells
   contentFontFamily: 'Arial',
   contentFontSize: 10,
   contentFontColor: '#212121',
   contentBackground: '#ffffff',
   contentBold: false,
+  contentAlignment: 'LEFT',
   // Zebra striping (applies to data rows only — heading is unaffected)
   zebraEnabled: false,
   zebraEvenColor: '#ffffff',
@@ -227,35 +229,49 @@ function styleTable_(table, cfg) {
   }
 }
 
-/** Apply font family/size/colour/bold to all text inside a cell. */
+/** Apply font family/size/colour/bold/alignment to all text inside a cell. */
 function applyTextStyle_(cell, cfg, isHeading) {
-  const attrs = {};
+  // Text-level attributes (apply to both paragraph and text ranges).
+  const textAttrs = {};
+  // Paragraph-only attributes (apply only when setting on the paragraph element).
+  const paraOnly = {};
+
   if (isHeading) {
-    if (cfg.headingFontFamily) attrs[DocumentApp.Attribute.FONT_FAMILY] = cfg.headingFontFamily;
-    if (cfg.headingFontSize) attrs[DocumentApp.Attribute.FONT_SIZE] = Number(cfg.headingFontSize);
-    if (cfg.headingFontColor) attrs[DocumentApp.Attribute.FOREGROUND_COLOR] = cfg.headingFontColor;
-    if (cfg.headingBold != null) attrs[DocumentApp.Attribute.BOLD] = !!cfg.headingBold;
+    if (cfg.headingFontFamily) textAttrs[DocumentApp.Attribute.FONT_FAMILY] = cfg.headingFontFamily;
+    if (cfg.headingFontSize) textAttrs[DocumentApp.Attribute.FONT_SIZE] = Number(cfg.headingFontSize);
+    if (cfg.headingFontColor) textAttrs[DocumentApp.Attribute.FOREGROUND_COLOR] = cfg.headingFontColor;
+    if (cfg.headingBold != null) textAttrs[DocumentApp.Attribute.BOLD] = !!cfg.headingBold;
+    if (cfg.headingAlignment && DocumentApp.HorizontalAlignment[cfg.headingAlignment]) {
+      paraOnly[DocumentApp.Attribute.HORIZONTAL_ALIGNMENT] =
+        DocumentApp.HorizontalAlignment[cfg.headingAlignment];
+    }
   } else {
-    if (cfg.contentFontFamily) attrs[DocumentApp.Attribute.FONT_FAMILY] = cfg.contentFontFamily;
-    if (cfg.contentFontSize) attrs[DocumentApp.Attribute.FONT_SIZE] = Number(cfg.contentFontSize);
-    if (cfg.contentFontColor) attrs[DocumentApp.Attribute.FOREGROUND_COLOR] = cfg.contentFontColor;
-    if (cfg.contentBold != null) attrs[DocumentApp.Attribute.BOLD] = !!cfg.contentBold;
+    if (cfg.contentFontFamily) textAttrs[DocumentApp.Attribute.FONT_FAMILY] = cfg.contentFontFamily;
+    if (cfg.contentFontSize) textAttrs[DocumentApp.Attribute.FONT_SIZE] = Number(cfg.contentFontSize);
+    if (cfg.contentFontColor) textAttrs[DocumentApp.Attribute.FOREGROUND_COLOR] = cfg.contentFontColor;
+    if (cfg.contentBold != null) textAttrs[DocumentApp.Attribute.BOLD] = !!cfg.contentBold;
+    if (cfg.contentAlignment && DocumentApp.HorizontalAlignment[cfg.contentAlignment]) {
+      paraOnly[DocumentApp.Attribute.HORIZONTAL_ALIGNMENT] =
+        DocumentApp.HorizontalAlignment[cfg.contentAlignment];
+    }
   }
 
+  const paraAttrs = Object.assign({}, textAttrs, paraOnly);
+
   // Walk paragraphs/list-items inside the cell and apply attrs both at
-  // paragraph level (so empty paragraphs adopt the font) and across each
-  // text range (so existing content updates too).
+  // paragraph level (so empty paragraphs adopt the font and alignment) and
+  // across each text range (so existing content updates too).
   const total = cell.getNumChildren();
   for (let i = 0; i < total; i++) {
     const child = cell.getChild(i);
     const type = child.getType();
     if (type === DocumentApp.ElementType.PARAGRAPH ||
         type === DocumentApp.ElementType.LIST_ITEM) {
-      try { child.setAttributes(attrs); } catch (_) { /* ignore */ }
+      try { child.setAttributes(paraAttrs); } catch (_) { /* ignore */ }
       const text = child.editAsText();
       const len = text.getText().length;
       if (len > 0) {
-        text.setAttributes(0, len - 1, attrs);
+        text.setAttributes(0, len - 1, textAttrs);
       }
     }
   }
