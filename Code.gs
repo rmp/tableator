@@ -74,7 +74,7 @@ function buildHomepageCard_() {
     )
     .addWidget(
       CardService.newTextButton()
-        .setText('Open Table Styler')
+        .setText('Open Tableator')
         .setTextButtonStyle(CardService.TextButtonStyle.FILLED)
         .setOnClickAction(
           CardService.newAction().setFunctionName('handleOpenSidebar')
@@ -84,7 +84,7 @@ function buildHomepageCard_() {
   return CardService.newCardBuilder()
     .setHeader(
       CardService.newCardHeader()
-        .setTitle('Table Styler')
+        .setTitle('Tableator')
         .setSubtitle('Consistent table styling')
     )
     .addSection(section)
@@ -99,7 +99,7 @@ function buildHomepageCard_() {
 function showSidebar() {
   const html = HtmlService.createTemplateFromFile('Sidebar')
     .evaluate()
-    .setTitle('Table Styler');
+    .setTitle('Tableator');
   DocumentApp.getUi().showSidebar(html);
 }
 

@@ -25,7 +25,22 @@
     line-height: 1.4;
   }
 
-  body { padding: 8px 8px 24px; }
+  body { padding: 0 8px 24px; }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 4px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-icon { width: 28px; height: 28px; flex-shrink: 0; }
+  .sidebar-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--fg);
+  }
 
   .status {
     min-height: 0;

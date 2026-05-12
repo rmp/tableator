@@ -10,7 +10,7 @@
   "addOns": {
     "common": {
       "name": "Tableator",
-      "logoUrl": "https://www.gstatic.com/script/apps_script_1x_24dp.png",
+      "logoUrl": "https://rmp.github.io/tableator/icon.svg",
       "useLocaleFromApp": true,
       "homepageTrigger": {
         "runFunction": "onHomepage"
